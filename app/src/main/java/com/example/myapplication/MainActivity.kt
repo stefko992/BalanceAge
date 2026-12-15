@@ -71,26 +71,22 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 
-// Състояния на теста
 enum class AppState {
     IDLE, COUNTDOWN, RUNNING, FINISHED
 }
 
-// Нива на чувствителност на сензорите
 enum class Sensitivity(val label: String, val threshold: Float) {
     LOW("Ниска", 4.2f),
     MEDIUM("Средна", 3.0f),
     HIGH("Висока", 2.0f)
 }
 
-// Модел за нормативна възрастова група
 data class NormativeGroup(
     val range: String,
     val meanSeconds: Double,
     val bestSeconds: Double
 )
 
-// Референтни стойности със затворени очи
 val NORMS = listOf(
     NormativeGroup("18–39 г.", 9.4, 15.2),
     NormativeGroup("40–49 г.", 7.3, 12.7),
@@ -118,7 +114,6 @@ class MainActivity : ComponentActivity() {
 fun BalanceAgeApp(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
-    // Инициализация на сензорите и вибрацията
     val sensorManager = remember {
         context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     }
@@ -132,7 +127,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         }
     }
 
-    // Променливи за състоянието и измерването
     var appState by remember { mutableStateOf(AppState.IDLE) }
     var countdown by remember { mutableIntStateOf(3) }
     var elapsedMillis by remember { mutableLongStateOf(0L) }
@@ -141,7 +135,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
     var stopReason by remember { mutableStateOf("") }
     var currentDeviation by remember { mutableFloatStateOf(0f) }
 
-    // Звуков сигнал и вибрация при броене и край
     fun playSoundAndVibrate(isFinished: Boolean = false) {
         try {
             val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
@@ -166,7 +159,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         }
     }
 
-    // Приключване на теста със зададена причина
     fun finishTest(reason: String) {
         if (appState == AppState.RUNNING) {
             stopReason = reason
@@ -175,7 +167,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         }
     }
 
-    // Слушане на акселерометъра и жироскопа по време на теста
     DisposableEffect(appState, sensitivity) {
         if (appState != AppState.RUNNING) {
             return@DisposableEffect onDispose {}
@@ -188,7 +179,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
             override fun onSensorChanged(event: SensorEvent?) {
                 if (event == null || appState != AppState.RUNNING) return
 
-                // Гратисен период от 1 секунда след старта
                 val timeSinceStart = SystemClock.elapsedRealtime() - startTime
                 if (timeSinceStart < 1000L) return
 
@@ -227,7 +217,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         }
     }
 
-    // 3-секундно обратно броене преди старта
     LaunchedEffect(appState) {
         if (appState == AppState.COUNTDOWN) {
             countdown = 3
@@ -244,7 +233,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         }
     }
 
-    // Отчитане на времето с таван от 45 секунди
     LaunchedEffect(appState) {
         if (appState == AppState.RUNNING) {
             while (appState == AppState.RUNNING) {
@@ -266,7 +254,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Заглавен банер
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -293,7 +280,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(20.dp))
 
         when (appState) {
-            // Начален екран
             AppState.IDLE -> {
                 InstructionsCard()
                 Spacer(modifier = Modifier.height(16.dp))
@@ -319,7 +305,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
                 NormativeReferenceTable()
             }
 
-            // Екран за подготовка
             AppState.COUNTDOWN -> {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -358,7 +343,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
                 }
             }
 
-            // Екран по време на измерване
             AppState.RUNNING -> {
                 val seconds = elapsedMillis / 1000.0
                 val stabilityProgress = (currentDeviation / sensitivity.threshold).coerceIn(0f, 1f)
@@ -423,7 +407,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
                 }
             }
 
-            // Екран с крайния резултат
             AppState.FINISHED -> {
                 val seconds = elapsedMillis / 1000.0
                 val (ageEstimate, evaluation) = evaluateResult(seconds)
@@ -503,7 +486,6 @@ fun BalanceAgeApp(modifier: Modifier = Modifier) {
     }
 }
 
-// Карта с инструкции за потребителя
 @Composable
 fun InstructionsCard() {
     Card(
@@ -528,7 +510,6 @@ fun InstructionsCard() {
     }
 }
 
-// Отделен ред от инструкциите
 @Composable
 fun InstructionRow(step: String, text: String) {
     Row(
@@ -561,7 +542,6 @@ fun InstructionRow(step: String, text: String) {
     }
 }
 
-// Избор на праг на чувствителност
 @Composable
 fun SensitivitySelector(
     selected: Sensitivity,
@@ -596,7 +576,6 @@ fun SensitivitySelector(
     }
 }
 
-// Таблица с нормативни стойности по възраст
 @Composable
 fun NormativeReferenceTable(highlightedGroup: String? = null) {
     Card(
@@ -668,7 +647,6 @@ fun NormativeReferenceTable(highlightedGroup: String? = null) {
     }
 }
 
-// Оценка на възрастта на база измереното време
 fun evaluateResult(seconds: Double): Pair<String, String> {
     return when {
         seconds >= 14.0 -> Pair("18–39 г.", "Отличен баланс (над нормата за млади хора)")
